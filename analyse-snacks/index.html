@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyse des snacks</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f2f2f2;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            max-width: 450px;
+            margin: auto;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        input {
+            padding: 12px;
+            width: 80%;
+            margin: 10px;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: #333;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        #resultat {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .vert {
+            background: #c8f7c5;
+            color: green;
+        }
+
+        .orange {
+            background: #ffe0a3;
+            color: #995c00;
+        }
+
+        .rouge {
+            background: #ffcaca;
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Analyse des snacks</h1>
+
+    <p>Recherche un produit alimentaire :</p>
+
+    <input type="text" id="recherche"
+        placeholder="Exemple : Oreo">
+
+    <br>
+
+    <button onclick="rechercherSnack()">
+        Rechercher et analyser
+    </button>
+
+    <div id="resultat"></div>
+
+</div>
+
+<script>
+
+async function rechercherSnack() {
+
+    let nom = document.getElementById("recherche").value;
+    let resultat = document.getElementById("resultat");
+
+    if (nom.trim() === "") {
+        resultat.innerHTML = "Veuillez saisir un nom de snack.";
+        return;
+    }
+
+    resultat.className = "";
+    resultat.innerHTML = "Recherche en cours...";
+
+    try {
+
+        // 1. Connexion à Open Food Facts
+
+        let url = "https://world.openfoodfacts.org/cgi/search.pl"
+            + "?search_terms=" + encodeURIComponent(nom)
+            + "&search_simple=1"
+            + "&action=process"
+            + "&json=1"
+            + "&page_size=10"
+            + "&fields=product_name,brands,nutriments";
+
+        let reponse = await fetch(url);
+
+        if (!reponse.ok) {
+            throw new Error("Erreur de connexion");
+        }
+
+        let donnees = await reponse.json();
+
+        // 2. Vérifier si le produit existe
+
+        if (!donnees.products || donnees.products.length === 0) {
+            resultat.innerHTML = "Produit introuvable.";
+            return;
+        }
+
+        // 3. Récupérer le premier produit trouvé
+
+        let produit = donnees.products[0];
+
+        let nomProduit = produit.product_name || "Nom inconnu";
+        let nutriments = produit.nutriments || {};
+
+        let calories = nutriments["energy-kcal_100g"];
+        let sucre = nutriments["sugars_100g"];
+
+        // 4. Vérifier les données nutritionnelles
+
+        if (calories == null || sucre == null ||
+            !Number.isFinite(Number(calories)) ||
+            !Number.isFinite(Number(sucre))) {
+
+            resultat.innerHTML =
+                "Les données nutritionnelles sont incomplètes.";
+            return;
+        }
+
+        calories = Number(calories);
+        sucre = Number(sucre);
+
+        // 5. Appliquer les trois règles
+
+        let analyse = "";
+        let couleur = "";
+
+        if (calories <= 150 && sucre <= 5) {
+
+            analyse = "VERT : Snack équilibré !";
+            couleur = "vert";
+
+        }
+
+        else if (calories > 250 || sucre > 12) {
+
+            analyse = "ROUGE : Snack très riche !";
+            couleur = "rouge";
+
+        }
+
+        else {
+
+            analyse = "ORANGE : Snack modéré.";
+            couleur = "orange";
+
+        }
+
+        // 6. Afficher le résultat
+
+        resultat.className = couleur;
+
+        resultat.innerHTML = `
+            <h2>${nomProduit}</h2>
+            <p>Calories : ${calories} kcal / 100 g</p>
+            <p>Sucre : ${sucre} g / 100 g</p>
+            <h3>${analyse}</h3>
+        `;
+
+    }
+
+    catch (erreur) {
+
+        resultat.innerHTML =
+            "Impossible de récupérer les données. Réessaie.";
+
+        console.log(erreur);
+
+    }
+
+}
+
+</script>
+
+</body>
+</html>
