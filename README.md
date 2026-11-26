@@ -4,6 +4,7 @@ Le sujet : "le compteur de calories de snacks/le snack-o-meter"
 L'idée : je crée un mini-site web où on choisit un snack (chocolat,chips...) dans un ménu déroulant et le site affiche ses informations nutritionnelles (calorie, sucre) avec 3 règles d'analyse :
 
 1- Si le snack dépasse les 250 Kcal, afficher un avertissement
+
 2- Si le taux de sucre est élevé, afficher un coseil 
 
 3- Si c'est un fruit afficher "excellent choix"
